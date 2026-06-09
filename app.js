@@ -1,0 +1,564 @@
+"use strict";
+
+const STORAGE_KEY = "operasjon-puls-v1";
+const ROOM_COUNT = 9;
+const KEY_POSITIONS = [1, 3, 0, 2, 1, 0, 3, 2];
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const rooms = [
+  {
+    title: "Alarm i ungdomshjernen",
+    intro: "Sikkerhetssystemet reagerer på stress. Velg det klokeste svaret i hver situasjon.",
+    questions: [
+      ["Hva kan litt stress gjøre før en prøve?", ["Gjøre deg skjerpet og konsentrert", "Alltid gjøre deg syk", "Fjerne alle følelser"], 0],
+      ["Hva er lurt hvis sterke følelser ofte tar overhånd?", ["Skjule det for alle", "Snakke med en trygg voksen eller helsepersonell", "Bli sint på andre"], 1],
+      ["Hva er noe av det siste som blir ferdig utviklet i hjernen?", ["Evnen til å se konsekvenser", "Evnen til å høre", "Evnen til å lære ord"], 0]
+    ],
+    hint: "Tenk på hva som hjelper kroppen og hodet på en trygg måte."
+  },
+  {
+    title: "Identitetslaboratoriet",
+    intro: "Sorter begrepene i riktig beholder. Trykk først på et kort, så på riktig beholder.",
+    sort: {
+      zones: ["Kjønnsidentitet", "Seksuell orientering"],
+      items: [
+        ["Hvem jeg føler at jeg er", 0],
+        ["Hvem jeg kan forelske meg i", 1],
+        ["Kan være gutt, jente, begge eller ingen", 0],
+        ["Heterofil, homofil eller bifil", 1]
+      ]
+    },
+    hint: "Identitet handler om hvem du er. Orientering handler om hvem du tiltrekkes av."
+  },
+  {
+    title: "Kroppens kontrollrom",
+    intro: "Koble sammen kroppsdel og oppgave.",
+    questions: [
+      ["Hvor modnes eggcellene?", ["I eggstokkene", "I skjeden", "I urinrøret"], 0],
+      ["Hvor lagres og modnes sædcellene?", ["I prostata", "I bitestiklene", "I livmoren"], 1],
+      ["Hva skjer ved eggløsning?", ["Et modnet egg løsner fra eggstokken", "Mensen stopper for alltid", "En sædcelle lages"], 0],
+      ["Hva er skjedekransen?", ["En heldekkende hinne", "En elastisk hudfold ved skjedeåpningen", "En del av livmoren"], 1]
+    ],
+    hint: "Se etter svar som beskriver kroppens faktiske oppgave, ikke gamle myter."
+  },
+  {
+    title: "Samtykkeskanneren",
+    intro: "Skanneren åpner bare for tydelig og frivillig samtykke.",
+    questions: [
+      ["Alex sa ja tidligere, men sier nå stopp. Hva gjelder?", ["Det tidligere ja-et gjelder fortsatt", "Stopp med én gang", "Fortsett hvis Alex ikke går"], 1],
+      ["Hva er den tryggeste måten å vite om noen vil?", ["Spørre og få et tydelig ja", "Gjette fra kroppsspråk", "Spørre vennene deres"], 0],
+      ["Noen er stille og virker usikker. Hva gjør du?", ["Tolker stillhet som ja", "Stopper og spør om det går bra", "Overtaler dem"], 1],
+      ["Hva betyr frivillig?", ["Uten press eller tvang", "At man har sagt ja én gang før", "At den andre bestemmer"], 0]
+    ],
+    hint: "Samtykke må være frivillig, tydelig og kan trekkes tilbake."
+  },
+  {
+    title: "Grenselåsen",
+    intro: "Velg handlingen som respekterer grenser best.",
+    questions: [
+      ["En venn vil ikke klemme. Hva er best?", ["Respektere det uten å mase", "Klemme raskt likevel", "Le av vennen"], 0],
+      ["Du mottar et nakenbilde du ikke ba om. Hva gjør du?", ["Deler det videre", "Lagrer det for sikkerhets skyld", "Ikke deler, og ber en trygg voksen om hjelp"], 2],
+      ["Noen presser deg til å sende bilde. Hva gjelder?", ["Du skylder dem et bilde", "Du kan si nei og søke hjelp", "Det er bare lov hvis de lover å slette"], 1],
+      ["Et bilde av noen spres uten samtykke. Hvem har skylden?", ["Personen som er på bildet", "De som deler uten samtykke", "Ingen"], 1]
+    ],
+    hint: "Gode valg beskytter både egne og andres grenser."
+  },
+  {
+    title: "Helsebarrieren",
+    intro: "Fjern helsefaren ved å velge riktig råd.",
+    questions: [
+      ["Hva bør man vanligvis bruke til å vaske underlivet?", ["Mye såpe", "Helst bare vann", "Parfyme"], 1],
+      ["Kan man alltid se om noen har en seksuelt overførbar infeksjon?", ["Ja", "Bare hvis personen er skitten", "Nei"], 2],
+      ["Når bør man teste seg?", ["Etter ubeskyttet sex med ny partner", "Bare når venner sier det", "Aldri uten symptomer"], 0],
+      ["Hva beskytter også mot seksuelt overførbare infeksjoner?", ["Kondom", "P-pille", "Å hoppe av i svingen"], 0]
+    ],
+    hint: "Mange infeksjoner gir ingen synlige tegn. Kondom og testing er sentralt."
+  },
+  {
+    title: "Prevensjonsarkivet",
+    intro: "Finn fakta som beskytter mot uønsket graviditet.",
+    questions: [
+      ["Hva beskytter både mot graviditet og mange SOI?", ["P-stav", "Kondom", "P-pille"], 1],
+      ["Hvorfor er p-stav lettere å bruke riktig enn p-piller?", ["Den virker i flere år uten daglig husking", "Den beskytter alltid mot SOI", "Den har ingen virkestoff"], 0],
+      ["Er «hoppe av i svingen» en trygg metode?", ["Ja, alltid", "Bare for ungdom", "Nei"], 2],
+      ["Hva bør man gjøre ved ubeskyttet sex eller kondomsprekk?", ["Vente og håpe", "Søke råd raskt om nødprevensjon og testing", "Vaske med såpe"], 1]
+    ],
+    hint: "Velg metoder og handlinger som faktisk reduserer risiko."
+  },
+  {
+    title: "Pulsslangen",
+    intro: "Systemet krever ro under press. Samle 35 energipunkter uten å treffe veggen eller deg selv.",
+    snake: true,
+    hint: "Bruk piltastene eller knappene. Start rolig og planlegg svingen."
+  },
+  {
+    title: "Sluttkammeret",
+    intro: "Bruk det gule nøkkeltegnet fra hver av de åtte kodene. Skriv tegnene i romrekkefølge.",
+    vault: true
+  }
+];
+
+let state = null;
+let currentRoom = 0;
+let soundOn = true;
+let timerHandle = null;
+let snakeHandle = null;
+let selectedSortItem = null;
+
+const $ = (selector) => document.querySelector(selector);
+const startScreen = $("#startScreen");
+const gameScreen = $("#gameScreen");
+const roomStage = $("#roomStage");
+
+function freshState(name) {
+  return {
+    name,
+    sessionId: crypto.randomUUID(),
+    startedAt: Date.now(),
+    completed: Array(ROOM_COUNT).fill(false),
+    attempts: Array(ROOM_COUNT).fill(0),
+    codes: [],
+    finishedAt: null
+  };
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function load() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (parsed && parsed.name && parsed.sessionId && Array.isArray(parsed.completed)) return parsed;
+  } catch (_) {}
+  return null;
+}
+
+async function makeCodes(sessionId) {
+  const codes = [];
+  for (let room = 0; room < 8; room++) {
+    const bytes = new TextEncoder().encode(`PULS|${sessionId}|${room}|ARKIV-7319`);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    codes.push(Array.from(digest.slice(0, 4), b => ALPHABET[b % ALPHABET.length]).join(""));
+  }
+  return codes;
+}
+
+function vaultKey() {
+  return state.codes.map((code, i) => code[KEY_POSITIONS[i]]).join("");
+}
+
+function sanitizeName(value) {
+  return value.replace(/[<>]/g, "").trim().slice(0, 24);
+}
+
+function seededShuffle(items, salt) {
+  let seed = 2166136261;
+  for (const char of `${state.sessionId}|${salt}`) {
+    seed ^= char.charCodeAt(0);
+    seed = Math.imul(seed, 16777619);
+  }
+  const result = [...items];
+  const random = () => {
+    seed += 0x6D2B79F5;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+async function begin(name, existing = false) {
+  if (!existing) {
+    state = freshState(sanitizeName(name));
+    state.codes = await makeCodes(state.sessionId);
+    save();
+  }
+  currentRoom = state.completed.findIndex(done => !done);
+  if (currentRoom < 0) currentRoom = 8;
+  startScreen.classList.remove("active");
+  gameScreen.classList.add("active");
+  $("#playerLabel").textContent = state.name;
+  renderMap();
+  renderRoom();
+  startTimer();
+}
+
+function renderMap() {
+  $("#progressText").textContent = `${state.completed.filter(Boolean).length} / 9 rom åpnet`;
+  $("#roomMap").innerHTML = rooms.map((room, i) => {
+    const accessible = i === 0 || state.completed[i - 1] || state.completed[i];
+    const classes = ["map-room", i === currentRoom ? "current" : "", state.completed[i] ? "done" : ""].join(" ");
+    return `<button class="${classes}" data-room="${i}" ${accessible ? "" : "disabled"}>
+      <span class="map-number">${state.completed[i] ? "✓" : i + 1}</span><span>${room.title}</span>
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".map-room:not(:disabled)").forEach(button => {
+    button.addEventListener("click", () => {
+      currentRoom = Number(button.dataset.room);
+      stopSnake();
+      renderMap();
+      renderRoom();
+    });
+  });
+}
+
+function renderRoom() {
+  stopSnake();
+  const room = rooms[currentRoom];
+  let body = "";
+  if (state.completed[currentRoom]) body = completedRoomMarkup();
+  else if (room.questions) body = questionRoomMarkup(room);
+  else if (room.sort) body = sortRoomMarkup(room);
+  else if (room.snake) body = snakeRoomMarkup();
+  else if (room.vault) body = vaultRoomMarkup();
+
+  roomStage.innerHTML = `<article class="room-card">
+    <p class="eyebrow">ROM ${String(currentRoom + 1).padStart(2, "0")} / SIKKERHETSNIVÅ ${Math.min(currentRoom + 1, 9)}</p>
+    <h2>${room.title}</h2>
+    <p class="room-intro">${room.intro}</p>
+    ${body}
+  </article>`;
+
+  bindRoomEvents();
+  if (room.snake && !state.completed[currentRoom]) setupSnake();
+}
+
+function questionRoomMarkup(room) {
+  const orderedQuestions = seededShuffle(room.questions.map((q, source) => ({q, source})), `room-${currentRoom}-questions`);
+  return orderedQuestions.map(({q, source}, qi) => {
+    const orderedAnswers = seededShuffle(q[1].map((answer, sourceAnswer) => ({answer, sourceAnswer})), `room-${currentRoom}-question-${source}`);
+    return `
+    <div class="question-card" data-question="${qi}" data-source="${source}">
+      <p>${qi + 1}. ${q[0]}</p>
+      <div class="choices">
+        ${orderedAnswers.map(({answer, sourceAnswer}) => `<button class="choice" data-answer="${sourceAnswer}">${answer}</button>`).join("")}
+      </div>
+    </div>`;
+  }).join("") +
+    `<div id="hintArea"></div><div class="room-footer"><button id="checkAnswers" class="small-button">KONTROLLER SVARENE</button><span class="feedback" id="feedback"></span></div>`;
+}
+
+function sortRoomMarkup(room) {
+  return `<div id="sortItems" class="sort-items">
+      ${room.sort.items.map((item, i) => `<button class="sort-item" data-item="${i}" data-zone="${item[1]}">${item[0]}</button>`).join("")}
+    </div>
+    <div class="sort-grid">
+      ${room.sort.zones.map((zone, i) => `<div class="sort-zone" data-zone="${i}"><h3>${zone}</h3><button class="zone-target" data-zone="${i}">PLASSER HER</button><div class="zone-items"></div></div>`).join("")}
+    </div>
+    <div id="hintArea"></div><div class="room-footer"><button id="checkSort" class="small-button">KONTROLLER SORTERINGEN</button><span class="feedback" id="feedback"></span></div>`;
+}
+
+function completedRoomMarkup() {
+  if (currentRoom === 8) return certificateMarkup();
+  const code = state.codes[currentRoom];
+  const pos = KEY_POSITIONS[currentRoom];
+  const marked = [...code].map((c, i) => `<span class="${i === pos ? "key-char" : ""}">${c}</span>`).join("");
+  return `<div class="success-box"><strong>Rommet er åpnet.</strong> Denne koden tilhører bare spilløkten din.</div>
+    <div class="code-panel"><span class="eyebrow">PERSONLIG ROMKODE</span><div class="room-code">${marked}</div><p>Skriv ned det <strong>gule, understrekede tegnet</strong>. Du trenger det i sluttkammeret.</p></div>
+    <div class="room-footer">${currentRoom < 7 ? `<button id="nextRoom" class="small-button">GÅ TIL NESTE ROM</button>` : `<button id="nextRoom" class="small-button">GÅ TIL SLUTTKAMMERET</button>`}</div>`;
+}
+
+function snakeRoomMarkup() {
+  return `<div class="snake-wrap">
+      <div>
+        <canvas id="snakeCanvas" width="520" height="520"></canvas>
+        <div class="mobile-controls">
+          <button class="up" data-dir="up">↑</button>
+          <button class="left" data-dir="left">←</button>
+          <button class="down" data-dir="down">↓</button>
+          <button class="right" data-dir="right">→</button>
+        </div>
+      </div>
+      <div class="snake-info">
+        <span class="eyebrow">ENERGIPOENG</span>
+        <div class="snake-score"><span id="snakeScore">0</span> / 35</div>
+        <p>Samle de gule punktene. Du får 5 poeng per punkt.</p>
+        <button id="startSnake" class="small-button">START / PRØV IGJEN</button>
+        <div id="hintArea"></div>
+      </div>
+    </div>`;
+}
+
+function vaultRoomMarkup() {
+  const slots = state.codes.map((code, i) => `<div class="vault-slot">Rom ${i + 1}: ${[...code].map((c, j) => j === KEY_POSITIONS[i] ? `<span class="key-char">${c}</span>` : "•").join("")}</div>`).join("");
+  return `${state.completed.slice(0, 8).every(Boolean) ? `
+    <div class="vault-grid">${slots}</div>
+    <label for="vaultInput">Sluttkode med 8 tegn</label>
+    <input id="vaultInput" maxlength="8" autocomplete="off" placeholder="XXXXXXXX">
+    <div class="room-footer"><button id="openVault" class="small-button">ÅPNE ARKIVET</button><span class="feedback" id="feedback"></span></div>` :
+    `<div class="alert-box">Du må åpne de åtte første rommene før sluttkammeret virker.</div>`}`;
+}
+
+function certificateMarkup() {
+  const seconds = Math.max(1, Math.round((state.finishedAt - state.startedAt) / 1000));
+  const mins = Math.floor(seconds / 60);
+  const secs = String(seconds % 60).padStart(2, "0");
+  return `<div class="certificate">
+    <p>OPERASJON PULS</p>
+    <h2>Oppdrag fullført</h2>
+    <p>Dette bekrefter at</p>
+    <div class="winner">${state.name}</div>
+    <p>har åpnet Identitetsarkivet ved å vise kunnskap, respekt og kloke valg.</p>
+    <div class="stamp">ARKIVET ER SIKRET</div>
+    <p><strong>Tid:</strong> ${mins}:${secs} &nbsp; <strong>Feilforsøk:</strong> ${state.attempts.reduce((a,b) => a + b, 0)}</p>
+    <p><strong>Kontroll-ID:</strong> ${state.sessionId.slice(0, 8).toUpperCase()}</p>
+  </div>
+  <div class="room-footer"><button id="printCertificate" class="small-button">SKRIV UT / LAGRE DIPLOM</button></div>`;
+}
+
+function bindRoomEvents() {
+  document.querySelectorAll(".choice").forEach(button => button.addEventListener("click", () => {
+    button.closest(".choices").querySelectorAll(".choice").forEach(b => b.classList.remove("selected", "correct", "wrong"));
+    button.classList.add("selected");
+    beep(320, .04);
+  }));
+  $("#checkAnswers")?.addEventListener("click", checkAnswers);
+  $("#checkSort")?.addEventListener("click", checkSort);
+  $("#nextRoom")?.addEventListener("click", () => {
+    currentRoom = Math.min(currentRoom + 1, 8);
+    renderMap();
+    renderRoom();
+  });
+  $("#openVault")?.addEventListener("click", openVault);
+  $("#printCertificate")?.addEventListener("click", () => window.print());
+
+  document.querySelectorAll(".sort-item").forEach(item => item.addEventListener("click", event => {
+    event.stopPropagation();
+    document.querySelectorAll(".sort-item").forEach(x => x.classList.remove("active"));
+    selectedSortItem = item;
+    item.classList.add("active");
+  }));
+  document.querySelectorAll(".zone-target").forEach(zone => zone.addEventListener("click", () => {
+    if (!selectedSortItem) return;
+    zone.closest(".sort-zone").querySelector(".zone-items").append(selectedSortItem);
+    selectedSortItem.classList.remove("active");
+    selectedSortItem.dataset.placed = zone.dataset.zone;
+    selectedSortItem = null;
+    beep(360, .04);
+  }));
+}
+
+function checkAnswers() {
+  const room = rooms[currentRoom];
+  const cards = [...document.querySelectorAll(".question-card")];
+  const allAnswered = cards.every(card => card.querySelector(".selected"));
+  if (!allAnswered) return setFeedback("Svar på alle spørsmålene først.");
+
+  let correct = 0;
+  cards.forEach(card => {
+    const picked = card.querySelector(".selected");
+    const right = room.questions[Number(card.dataset.source)][2];
+    picked.classList.add(Number(picked.dataset.answer) === right ? "correct" : "wrong");
+    if (Number(picked.dataset.answer) === right) correct++;
+  });
+  if (correct === cards.length) completeRoom();
+  else failAttempt(`${correct} av ${cards.length} riktige. Se hintet og prøv igjen.`);
+}
+
+function checkSort() {
+  const items = [...document.querySelectorAll(".sort-item")];
+  if (items.some(item => item.dataset.placed === undefined)) return setFeedback("Plasser alle kortene først.");
+  const correct = items.every(item => item.dataset.placed === item.dataset.zone);
+  if (correct) completeRoom();
+  else failAttempt("Noen kort ligger feil. Les hintet og sorter på nytt.");
+}
+
+function failAttempt(message) {
+  state.attempts[currentRoom]++;
+  save();
+  setFeedback(message);
+  $("#hintArea").innerHTML = `<div class="hint-box"><strong>Hint:</strong> ${rooms[currentRoom].hint}</div>`;
+  beep(135, .16);
+}
+
+function completeRoom() {
+  state.completed[currentRoom] = true;
+  save();
+  beep(720, .08);
+  setTimeout(() => beep(950, .12), 100);
+  toast("Sikkerhetsrom åpnet. Personlig kode generert.");
+  renderMap();
+  renderRoom();
+}
+
+function openVault() {
+  const entered = $("#vaultInput").value.toUpperCase().replace(/\s/g, "");
+  if (entered !== vaultKey()) return failAttempt("Koden stemmer ikke. Bruk ett gult tegn fra hvert rom, i rekkefølge.");
+  state.completed[8] = true;
+  state.finishedAt = Date.now();
+  save();
+  beep(900, .1);
+  setTimeout(() => beep(1150, .16), 120);
+  renderMap();
+  renderRoom();
+}
+
+function setFeedback(message) {
+  const target = $("#feedback");
+  if (target) target.textContent = message;
+}
+
+function toast(message) {
+  const element = $("#toast");
+  element.textContent = message;
+  element.classList.add("show");
+  setTimeout(() => element.classList.remove("show"), 2700);
+}
+
+function startTimer() {
+  clearInterval(timerHandle);
+  const render = () => {
+    const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+    const remaining = Math.max(0, 1800 - elapsed);
+    const minutes = String(Math.floor(remaining / 60)).padStart(2, "0");
+    const seconds = String(remaining % 60).padStart(2, "0");
+    $("#timer").textContent = `${minutes}:${seconds}`;
+    if (remaining === 0) $("#timer").style.color = "var(--red)";
+  };
+  render();
+  timerHandle = setInterval(render, 1000);
+}
+
+function beep(frequency, duration) {
+  if (!soundOn) return;
+  try {
+    const context = new AudioContext();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.035, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + duration);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + duration);
+  } catch (_) {}
+}
+
+function setupSnake() {
+  const canvas = $("#snakeCanvas");
+  const ctx = canvas.getContext("2d");
+  const cells = 20;
+  const size = canvas.width / cells;
+  let snake = [{x: 7, y: 10}, {x: 6, y: 10}, {x: 5, y: 10}];
+  let direction = {x: 1, y: 0};
+  let queued = direction;
+  let food = {x: 14, y: 10};
+  let score = 0;
+  let running = false;
+
+  const draw = () => {
+    ctx.fillStyle = "#06131d";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "rgba(85,231,255,.07)";
+    for (let i = 0; i <= cells; i++) {
+      ctx.beginPath(); ctx.moveTo(i * size, 0); ctx.lineTo(i * size, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * size); ctx.lineTo(canvas.width, i * size); ctx.stroke();
+    }
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(food.x * size + 4, food.y * size + 4, size - 8, size - 8);
+    snake.forEach((part, i) => {
+      ctx.fillStyle = i === 0 ? "#55e7ff" : "#8fffb5";
+      ctx.fillRect(part.x * size + 2, part.y * size + 2, size - 4, size - 4);
+    });
+  };
+
+  const placeFood = () => {
+    do food = {x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells)};
+    while (snake.some(p => p.x === food.x && p.y === food.y));
+  };
+
+  const tick = () => {
+    direction = queued;
+    const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+    if (head.x < 0 || head.x >= cells || head.y < 0 || head.y >= cells || snake.some(p => p.x === head.x && p.y === head.y)) {
+      running = false;
+      clearInterval(snakeHandle);
+      snakeHandle = null;
+      state.attempts[currentRoom]++;
+      save();
+      $("#hintArea").innerHTML = `<div class="hint-box"><strong>Nesten!</strong> Du beholdt øvelsen, men starter på 0 poeng. Planlegg svingen litt tidligere.</div>`;
+      beep(120, .2);
+      return;
+    }
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score += 5;
+      $("#snakeScore").textContent = score;
+      beep(540, .04);
+      if (score >= 35) {
+        clearInterval(snakeHandle);
+        snakeHandle = null;
+        completeRoom();
+        return;
+      }
+      placeFood();
+    } else snake.pop();
+    draw();
+  };
+
+  const setDirection = dir => {
+    const next = {up: {x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0}}[dir];
+    if (next.x + direction.x === 0 && next.y + direction.y === 0) return;
+    queued = next;
+  };
+
+  const keyHandler = event => {
+    const map = {ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right"};
+    if (map[event.key]) { event.preventDefault(); setDirection(map[event.key]); }
+  };
+  document.addEventListener("keydown", keyHandler);
+  canvas._cleanup = () => document.removeEventListener("keydown", keyHandler);
+  document.querySelectorAll("[data-dir]").forEach(button => button.addEventListener("click", () => setDirection(button.dataset.dir)));
+  $("#startSnake").addEventListener("click", () => {
+    clearInterval(snakeHandle);
+    snake = [{x: 7, y: 10}, {x: 6, y: 10}, {x: 5, y: 10}];
+    direction = {x: 1, y: 0};
+    queued = direction;
+    score = 0;
+    $("#snakeScore").textContent = "0";
+    $("#hintArea").innerHTML = "";
+    placeFood();
+    running = true;
+    draw();
+    snakeHandle = setInterval(tick, 115);
+  });
+  draw();
+}
+
+function stopSnake() {
+  clearInterval(snakeHandle);
+  snakeHandle = null;
+  const canvas = $("#snakeCanvas");
+  if (canvas?._cleanup) canvas._cleanup();
+}
+
+$("#startButton").addEventListener("click", () => {
+  const name = sanitizeName($("#playerName").value);
+  if (name.length < 3) return toast("Skriv minst tre tegn som spillernavn.");
+  begin(name);
+});
+
+$("#resumeButton").addEventListener("click", () => begin(state.name, true));
+
+$("#resetButton").addEventListener("click", () => {
+  if (!confirm("Vil du slette alle koder og starte helt på nytt?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+});
+
+$("#soundButton").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("#soundButton").textContent = soundOn ? "LYD PÅ" : "LYD AV";
+});
+
+state = load();
+if (state) {
+  $("#resumeButton").classList.remove("hidden");
+  $("#resumeButton").textContent = `FORTSETT SOM ${state.name.toUpperCase()}`;
+}
