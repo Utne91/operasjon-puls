@@ -23,15 +23,16 @@ Et digitalt escape room om seksualitet, identitet, kropp og følelser. Spillet e
 
 ## Rommene
 
-1. Ungdomshjerne, stress og følelser
-2. Kjønnsidentitet og seksuell orientering
-3. Kropp, kjønnsorganer og menstruasjon
-4. Samtykke
-5. Grenser og nakenbilder
-6. Hygiene og seksuelt overførbare infeksjoner
-7. Prevensjon
-8. Snake, 35 poeng
-9. Sluttkammer og diplom
+1. Ungdomshjerne: situasjonsquiz
+2. Identitet: sortering
+3. Kropp: koble sammen begreper og oppgaver
+4. Samtykke: velg alle utsagn som stemmer
+5. Grenser og nakenbilder: handlinger i riktig rekkefølge
+6. Hygiene og SOI: fagordlåser
+7. Akuttmottaket: situasjonsvalg
+8. Prevensjon: sorter kunnskap og myter
+9. Snake, 100 poeng og tre faglige kontrollporter
+10. Sluttkammer og diplom
 
 ## Lærerens kontroll
 
@@ -41,7 +42,7 @@ For å starte på nytt brukes lenken **Start helt på nytt** nederst i romkartet
 
 ## Om juks
 
-Løsningen hindrer vanlig kode-deling mellom elever: hver spilløkt får egne romkoder, egne markerte nøkkeltegn og egen sluttkode. Elevene må også åpne rommene i riktig rekkefølge.
+Løsningen hindrer vanlig kode-deling mellom elever: hver spilløkt får ni egne romkoder, egne markerte nøkkeltegn og egen sluttkode. Elevene må også åpne rommene i riktig rekkefølge.
 
 En statisk GitHub Pages-side kan likevel ikke gjøre juks teknisk umulig for en elev som kan lese eller endre JavaScript i utviklerverktøy. Absolutt kontroll krever innlogging og en server som validerer svar og fremdrift. For vanlig klasseromsbruk anbefales derfor:
 
@@ -53,4 +54,4 @@ En statisk GitHub Pages-side kan likevel ikke gjøre juks teknisk umulig for en 
 
 ## Tilpasning
 
-Spørsmål, svar og romtitler ligger øverst i `app.js` i listen `rooms`. Snake-kravet står som `score >= 35` lenger ned i samme fil.
+Spørsmål, svar og romtitler ligger øverst i `app.js` i listen `rooms`. Snake-kravet står som `score >= 100` lenger ned i samme fil.
