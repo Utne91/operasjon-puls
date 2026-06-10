@@ -28,7 +28,7 @@ Et digitalt escape room om seksualitet, identitet, kropp og følelser. Spillet e
 3. Kropp: koble sammen begreper og oppgaver
 4. Samtykke: velg alle utsagn som stemmer
 5. Grenser og nakenbilder: handlinger i riktig rekkefølge
-6. Hygiene og SOI: fagordlåser
+6. Hygiene og SOI: fagordlåser med ord-bank
 7. Akuttmottaket: situasjonsvalg
 8. Prevensjon: sorter kunnskap og myter
 9. Snake, 100 poeng og tre faglige kontrollporter

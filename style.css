@@ -222,6 +222,10 @@ input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(85,231,255,.
 .locks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
 .lock-card { padding: 17px; background: var(--panel-2); border: 1px solid #315169; border-radius: 10px; }
 .lock-card p { min-height: 48px; line-height: 1.45; }
+.word-bank { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.word-choice { padding: 9px 5px; color: var(--ink); background: #102d40; border: 1px solid #52738a; border-radius: 7px; font-size: .82rem; font-weight: 850; }
+.word-choice.selected { color: #071825; background: var(--yellow); border-color: var(--yellow); }
+.word-choice.wrong { color: var(--ink); background: rgba(255,107,117,.2); border-color: var(--red); }
 .gate-card { margin-top: 18px; padding: 15px; border: 1px solid var(--yellow); border-radius: 9px; background: rgba(255,209,102,.08); }
 .gate-card p { font-weight: 800; line-height: 1.4; }
 .gate-choice { width: 100%; margin: 5px 0; padding: 9px; color: var(--ink); background: #102d40; border: 1px solid #52738a; border-radius: 7px; text-align: left; }

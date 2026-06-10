@@ -75,12 +75,12 @@ const rooms = [
   },
   {
     title: "Helsekodelåsen",
-    intro: "Les sporene og skriv inn fagordene som åpner de fire låsene.",
+    intro: "Les sporene og velg fagordene som åpner de fire låsene.",
     locks: [
-      ["Hva bør man helst bruke til vanlig vask av underlivet?", "VANN"],
-      ["Hva bør man gjøre etter ubeskyttet sex med en ny partner?", "TESTE"],
-      ["Hvilket prevensjonsmiddel beskytter også mot mange SOI?", "KONDOM"],
-      ["Hva kalles en sykdom eller betennelse som skyldes bakterier, virus eller sopp?", "INFEKSJON"]
+      ["Hva bør man helst bruke til vanlig vask av underlivet?", "VANN", ["PARFYME", "VANN", "SÅPE"]],
+      ["Hva bør man gjøre etter ubeskyttet sex med en ny partner?", "TESTE", ["VENTE", "TESTE", "SKJULE"]],
+      ["Hvilket prevensjonsmiddel beskytter også mot mange SOI?", "KONDOM", ["P-PILLE", "P-STAV", "KONDOM"]],
+      ["Hva kalles en sykdom eller betennelse som skyldes bakterier, virus eller sopp?", "INFEKSJON", ["HORMON", "PUBERTET", "INFEKSJON"]]
     ],
     hint: "Svarene finnes i temaene hygiene, testing, beskyttelse og sykdom."
   },
@@ -313,7 +313,10 @@ function orderRoomMarkup(room) {
 }
 
 function locksRoomMarkup(room) {
-  return `<div class="locks-grid">${room.locks.map((lock, i) => `<div class="lock-card"><span class="eyebrow">LÅS ${i + 1}</span><p>${lock[0]}</p><input class="lock-input" data-lock="${i}" autocomplete="off" placeholder="${lock[1].length} bokstaver"></div>`).join("")}</div>
+  return `<div class="locks-grid">${room.locks.map((lock, i) => {
+    const options = seededShuffle(lock[2], `lock-${currentRoom}-${i}`);
+    return `<div class="lock-card" data-lock="${i}"><span class="eyebrow">LÅS ${i + 1}</span><p>${lock[0]}</p><div class="word-bank">${options.map(word => `<button class="word-choice" data-word="${word}">${word}</button>`).join("")}</div></div>`;
+  }).join("")}</div>
     <div id="hintArea"></div><div class="room-footer"><button id="checkLocks" class="small-button">PRØV FAGORDENE</button><span class="feedback" id="feedback"></span></div>`;
 }
 
@@ -414,6 +417,11 @@ function bindRoomEvents() {
     button.classList.toggle("selected");
     button.querySelector(".checkmark").textContent = button.classList.contains("selected") ? "✓" : "□";
   }));
+  document.querySelectorAll(".word-choice").forEach(button => button.addEventListener("click", () => {
+    button.closest(".word-bank").querySelectorAll(".word-choice").forEach(choice => choice.classList.remove("selected", "wrong"));
+    button.classList.add("selected");
+    beep(340, .04);
+  }));
   document.querySelectorAll(".order-card").forEach(button => button.addEventListener("click", () => {
     const target = $("#orderTarget");
     target.querySelector("p")?.remove();
@@ -496,11 +504,15 @@ function checkOrder() {
 
 function checkLocks() {
   const room = rooms[currentRoom];
-  const inputs = [...document.querySelectorAll(".lock-input")];
-  const normalize = text => text.toUpperCase().replace(/[^A-ZÆØÅ]/g, "");
-  const correct = inputs.every(input => normalize(input.value) === normalize(room.locks[Number(input.dataset.lock)][1]));
-  if (correct) completeRoom();
-  else failAttempt("Minst ett fagord passer ikke til sporet.");
+  const cards = [...document.querySelectorAll(".lock-card")];
+  if (cards.some(card => !card.querySelector(".word-choice.selected"))) return setFeedback("Velg ett ord til hver lås først.");
+  const correct = cards.every(card => card.querySelector(".word-choice.selected").dataset.word === room.locks[Number(card.dataset.lock)][1]);
+  if (correct) return completeRoom();
+  cards.forEach(card => {
+    const selected = card.querySelector(".word-choice.selected");
+    if (selected.dataset.word !== room.locks[Number(card.dataset.lock)][1]) selected.classList.add("wrong");
+  });
+  failAttempt("Minst ett valgt fagord passer ikke til sporet.");
 }
 
 function failAttempt(message) {
